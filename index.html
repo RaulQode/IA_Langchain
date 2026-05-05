@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CV Analyzer</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    header h1 {
+      font-size: 2.2rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #818cf8, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      color: #94a3b8;
+      margin-top: 8px;
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 28px;
+      width: 100%;
+      max-width: 720px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 260px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      color: #e2e8f0;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      padding: 14px;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    textarea:focus { border-color: #818cf8; }
+
+    textarea::placeholder { color: #475569; }
+
+    button#analyzeBtn {
+      width: 100%;
+      margin-top: 16px;
+      padding: 14px;
+      background: linear-gradient(135deg, #818cf8, #38bdf8);
+      border: none;
+      border-radius: 8px;
+      color: #0f172a;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    button#analyzeBtn:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+    button#analyzeBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    #status {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 0.9rem;
+      min-height: 22px;
+      color: #94a3b8;
+    }
+
+    #status.error { color: #f87171; }
+
+    /* Results */
+    #results {
+      width: 100%;
+      max-width: 720px;
+      margin-top: 28px;
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .result-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 20px 24px;
+    }
+
+    .result-card h3 {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 12px;
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tag {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    .tag-green  { background: #052e16; color: #4ade80; border: 1px solid #166534; }
+    .tag-red    { background: #2d0c0c; color: #f87171; border: 1px solid #7f1d1d; }
+    .tag-blue   { background: #0c1a2e; color: #60a5fa; border: 1px solid #1e3a5f; }
+
+    .summary-text {
+      color: #cbd5e1;
+      line-height: 1.7;
+      font-size: 0.95rem;
+    }
+
+    .section-icon { margin-right: 6px; }
+
+    /* Spinner */
+    .spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid #475569;
+      border-top-color: #818cf8;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>CV Analyzer</h1>
+    <p>Paste a CV below and let GPT-4o-mini analyze it instantly.</p>
+  </header>
+
+  <div class="card">
+    <label for="cvText">CV / Resume Text</label>
+    <textarea
+      id="cvText"
+      placeholder="Paste the full text of the CV here…"
+    ></textarea>
+    <button id="analyzeBtn" onclick="analyze()">Analyze CV</button>
+    <div id="status"></div>
+  </div>
+
+  <div id="results">
+    <div class="result-card">
+      <h3 style="color:#4ade80"><span class="section-icon">✅</span>Strengths</h3>
+      <div class="tag-list" id="strengths"></div>
+    </div>
+
+    <div class="result-card">
+      <h3 style="color:#f87171"><span class="section-icon">⚠️</span>Areas for Improvement</h3>
+      <div class="tag-list" id="weaknesses"></div>
+    </div>
+
+    <div class="result-card">
+      <h3 style="color:#60a5fa"><span class="section-icon">💼</span>Suggested Roles</h3>
+      <div class="tag-list" id="suggested_roles"></div>
+    </div>
+
+    <div class="result-card">
+      <h3 style="color:#a78bfa"><span class="section-icon">📋</span>Executive Summary</h3>
+      <p class="summary-text" id="summary"></p>
+    </div>
+  </div>
+
+  <script>
+    async function analyze() {
+      const cvText = document.getElementById('cvText').value.trim();
+      const btn = document.getElementById('analyzeBtn');
+      const status = document.getElementById('status');
+      const results = document.getElementById('results');
+
+      if (!cvText) {
+        status.textContent = 'Please paste a CV before analyzing.';
+        status.className = 'error';
+        return;
+      }
+
+      btn.disabled = true;
+      status.className = '';
+      status.innerHTML = '<span class="spinner"></span>Analyzing with GPT-4o-mini…';
+      results.style.display = 'none';
+
+      try {
+        const response = await fetch('/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cv_text: cvText }),
+        });
+
+        if (!response.ok) {
+          const err = await response.json();
+          throw new Error(err.detail || `HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+        renderResults(data);
+        status.textContent = 'Analysis complete.';
+        status.className = '';
+      } catch (err) {
+        status.textContent = `Error: ${err.message}`;
+        status.className = 'error';
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function renderResults(data) {
+      renderTags('strengths',       data.strengths,       'tag-green');
+      renderTags('weaknesses',      data.weaknesses,      'tag-red');
+      renderTags('suggested_roles', data.suggested_roles, 'tag-blue');
+      document.getElementById('summary').textContent = data.summary;
+      document.getElementById('results').style.display = 'flex';
+      document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function renderTags(containerId, items, tagClass) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = '';
+      items.forEach(item => {
+        const span = document.createElement('span');
+        span.className = `tag ${tagClass}`;
+        span.textContent = item;
+        container.appendChild(span);
+      });
+    }
+  </script>
+</body>
+</html>
